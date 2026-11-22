@@ -14,11 +14,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack project
+      - name: Find project
         run: |
           mkdir -p proj
-          unzip -q narrator-studio-android.zip -d proj
-          ls -la proj
+          for z in *.zip; do [ -f "$z" ] && unzip -q -o "$z" -d proj; done
+          SETTINGS=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "settings.gradle.kts не найден. Что есть в репозитории:"
+            find . -not -path "./.git/*" | head -n 80
+            exit 1
+          fi
+          ROOT=$(dirname "$SETTINGS")
+          echo "Проект найден в: $ROOT"
+          echo "ROOT=$ROOT" >> "$GITHUB_ENV"
+          ls -la "$ROOT"
 
       - uses: actions/setup-java@v4
         with:
@@ -30,19 +39,19 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
-        working-directory: proj
+        working-directory: ${{ env.ROOT }}
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Save APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: narrator-studio-apk
-          path: proj/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.ROOT }}/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Narrator Studio, сборка ${{ github.run_number }}
-          files: proj/app/build/outputs/apk/debug/app-debug.apk
+          files: ${{ env.ROOT }}/app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
