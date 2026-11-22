@@ -22,10 +22,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-          build-root-directory: ПАПКА
+          build-root-directory: narrator-studio-android.zip
 
       - name: Build debug APK
-        working-directory: ПАПКА
+        working-directory: narrator-studio-android.zip
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Save APK as workflow artifact
